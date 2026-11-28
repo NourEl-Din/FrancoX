@@ -1,5 +1,8 @@
 # FrancoX
 
+[![CI](https://github.com/NourEl-Din/FrancoX/actions/workflows/ci.yml/badge.svg)](https://github.com/NourEl-Din/FrancoX/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 **Write Franco naturally. Choose the Arabic suggestion. Keep control of what gets sent.**
 
 FrancoX is an Android keyboard for people who type Egyptian Arabic in Latin letters and digits (Franco / Arabizi). As you type, it suggests Egyptian Arabic above the keys. Your text changes only when you tap a suggestion.
@@ -88,3 +91,7 @@ Add entries to `data/lexicon/ar-EG.json`:
 ## Scope
 
 FrancoX targets Android and Egyptian Arabic only. iOS and desktop, cloud features, English translation, AI rewriting, voice input and other dialects are out of scope for the MVP. See [`specs.md`](specs.md) §3 and §17.
+
+## License
+
+[MIT](LICENSE)

@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  MANIFEST: core/Cargo.toml
+
+jobs:
+  rust-core:
+    name: Rust core (fmt, clippy, tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: core
+
+      - name: Format
+        run: cargo fmt --manifest-path $MANIFEST --check
+
+      - name: Clippy
+        run: cargo clippy --manifest-path $MANIFEST --all-targets --locked -- -D warnings
+
+      - name: Tests (unit, golden, adversarial)
+        run: cargo test --manifest-path $MANIFEST --locked
+
+      - name: Latency report (release, informational)
+        run: cargo test --manifest-path $MANIFEST --locked --release --test adversarial performance_report -- --nocapture
