@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project state
 
-FrancoX is an Android keyboard (IME) that suggests Egyptian Arabic for Egyptian Franco/Arabizi input (e.g. `3ayz` → عايز). Only the Rust core engine exists so far (`core/`, plus data in `data/`). The JNI bridge and the Android app/keyboard are not started. There's no git repo yet.
+FrancoX is an Android keyboard (IME) that suggests Egyptian Arabic for Egyptian Franco/Arabizi input (e.g. `3ayz` → عايز). A thin end-to-end slice works: Rust engine (`core/`, data in `data/`) → JNI (`native/android-jni/`) → keyboard (`keyboard/`) + setup app (`app/`). It has been verified on an API 37 emulator. Not built yet: the personal dictionary, instrumentation tests, and device testing. Repo: github.com/NourEl-Din/FrancoX (CI runs on every push).
 
 **`specs.md` is the source of truth** for scope, behavior and acceptance criteria (FX-AC-001…020). Read the relevant section before you implement anything. If a request conflicts with it, ask for product-owner confirmation instead of deviating. Update `specs.md` only after a scope or behavior change is approved.
 
@@ -22,9 +22,26 @@ cargo clippy --manifest-path core/Cargo.toml --all-targets -- -D warnings
 cargo fmt --manifest-path core/Cargo.toml --check
 ```
 
-There's no Android/Gradle tooling yet. Add verified commands here once it exists.
+JNI crate (a standalone crate with its own `Cargo.lock`): `cargo test|clippy|fmt --manifest-path native/android-jni/Cargo.toml`.
 
-## Architecture (planned, per specs.md §7–9)
+Android (Windows: set `JAVA_HOME` to Android Studio's JBR, e.g. `D:\Android Studio\jbr`; `local.properties` holds `sdk.dir` and is gitignored):
+
+```sh
+./gradlew assembleDebug                      # APK; builds the Rust .so for all ABIs via cargo-ndk first
+./gradlew :keyboard:testDebugUnitTest        # Kotlin unit tests (JVM)
+./gradlew :keyboard:testDebugUnitTest --tests '*CompositionSessionTest'   # one test class
+```
+
+Requires the Rust targets `aarch64-linux-android armv7-linux-androideabi x86_64-linux-android`, `cargo install cargo-ndk`, SDK platform 37 and NDK `30.0.16248370` (the version is pinned in `keyboard/build.gradle.kts`).
+
+**Emulator** (AVD `Medium_Phone_API_37.0`):
+- Install: `adb install -r app/build/outputs/apk/debug/app-debug.apk`
+- Select the keyboard: `adb shell ime enable|set io.github.noureldin.francox/.keyboard.FrancoXInputMethodService`. Use the short `/.keyboard…` form; the fully qualified ID is rejected.
+- Show it: the emulator has a hardware keyboard, so run `adb shell settings put secure show_ime_with_hard_keyboard 1` or the on-screen keyboard stays hidden.
+- Don't use `am start -S`: force-stopping the package makes Android fall back to Gboard.
+- Injected `adb` taps lose the first key after tapping into a text field. Gboard does the same, so this is an emulator artifact, not a FrancoX bug.
+
+## Architecture (specs.md §7–9)
 
 Three layers, with strict boundaries:
 
@@ -51,6 +68,35 @@ Data (`data/`): Franco rules, a versioned lexicon (canonical franco, variants, c
 - **Protected spans:** the tokenizer first trims sentence punctuation, then retries with any non-alphanumeric edge trimmed. Any `@` inside a word, or a word followed by `(`, protects the whole chunk.
 - Lexicon loading fails on duplicate Franco keys across all entries, uppercase keys, non-Arabic output, keys longer than 4 words, or duplicate alternatives. Give one Franco key with several Arabic spellings a single entry, using `alternatives`. Avoid variants that are common English words (e.g. `bet`, `slam`, `gay`, `bait`, `la`).
 - Golden cases (`data/golden-tests/v1.json`) take `expect` (`ok`/`no_conversion`), `expected_top`, `accepted`, `min_candidates`, and `preserved` (substrings that must appear verbatim in every candidate). Add a golden case for every behavior change.
+
+### JNI and Android (package `io.github.noureldin.francox`, minSdk 28, no AndroidX)
+
+- **JNI** (`native/android-jni/src/lib.rs`):
+  - The engine sits behind an opaque `jlong` handle. `nativeConvert` returns `String[]` = `[status, candidates…]`, where status is `ok`, `no_conversion` or `error:<code>`.
+  - Every entry point uses `catch_unwind`, and the panic hook is silenced, because std panic messages can quote string contents.
+  - Kotlin calls all of it from one worker thread, which is also where `destroy` runs.
+- **Build wiring:** `keyboard/build.gradle.kts` registers a per-variant `CargoNdkBuild` task through `androidComponents.onVariants` and `addGeneratedSourceDirectory`. AGP 9 forbids wiring task outputs through `sourceSets`. Built-in Kotlin (AGP 9) is used, with no Kotlin plugin applied.
+- **`keyboard/` classes:**
+  - `FrancoXInputMethodService`: lifecycle and keys
+  - `CompositionSession` (pure Kotlin, unit-tested): the composing text + revision; builds requests and validates candidates
+  - `ConversionWorker`: single background thread, results posted to main, superseded requests skipped
+  - `SensitiveFieldPolicy` (pure, unit-tested)
+  - `KeyboardView` / `CandidateStripView`: code-built Views
+  - `FrancoXPrefs`: SharedPreferences shared with `app/`
+- **Composition model:**
+  - All typed text stays in the editor's composing region, up to 200 chars. A Word request covers the last word; a Phrase request covers the whole composing text and is sent only right after a space, with ≥2 words and phrases enabled.
+  - A candidate is applied with `commitText` (it replaces only the composing region) and only after three checks:
+    - `replacementFor` confirms the revision and the text.
+    - `editorMatchesSession` confirms through `getTextBeforeCursor` that the editor really holds the composing text.
+    - The character before the composing text isn't a letter or digit, so a candidate never replaces part of a word.
+  - `onUpdateSelection` finishes the composition as typed whenever the cursor leaves the composing end or the composing span is lost.
+  - Composing spans FrancoX doesn't own are finished, never overwritten: on `onStartInputView`, and when `onUpdateSelection` reports a span while the session is empty.
+  - Never add a reset path that drops text without calling `finishComposingText()`. `fallBackToLiteral()` is the pattern to follow.
+  - Known gap: lagging `onUpdateSelection` calls can split one composition into two. No text is lost, and the word-boundary check stops a split from producing a wrong replacement. LatinIME-style tracking of the expected selection would remove the gap.
+  - Incognito fields (`IME_FLAG_NO_PERSONALIZED_LEARNING`) keep suggestions, but `FieldPolicy.personalizationAllowed` is false. The personal dictionary must respect that.
+  - In blocked fields, with suggestions off, or when the engine is unavailable, keys go straight to `commitText`, and no composing text is ever created.
+- **App:** `app/` declares the IME service and `res/xml/method.xml`, contains `MainActivity` (onboarding, test field, app and engine versions) and `SettingsActivity`, and requests **no permissions**. CI fails if the APK requests any.
+- The input view pads itself by the navigation-bar inset, because IME windows are drawn edge-to-edge.
 
 Add modules from the §7.3 tree only when there is a concrete need. Don't scaffold empty crates or modules.
 

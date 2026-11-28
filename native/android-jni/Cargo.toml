@@ -1,0 +1,24 @@
+[package]
+name = "francox-jni"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license = "MIT"
+description = "Thin JNI transport between the FrancoX Android keyboard and francox-engine"
+
+[lib]
+name = "francox_jni"
+crate-type = ["cdylib"]
+
+[dependencies]
+francox-engine = { path = "../../core/crates/francox-engine" }
+jni = "0.21"
+
+# Standalone crate (not part of the core workspace).
+[workspace]
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+# panic must stay "unwind" so catch_unwind can stop panics at the FFI boundary.

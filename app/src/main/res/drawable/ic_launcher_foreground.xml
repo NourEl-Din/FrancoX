@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A simple keyboard: three rows of keys and a space bar. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M30,38h8v8h-8z M42,38h8v8h-8z M54,38h8v8h-8z M66,38h8v8h-8z
+            M30,50h8v8h-8z M42,50h8v8h-8z M54,50h8v8h-8z M66,50h8v8h-8z
+            M36,62h32v8h-32z" />
+</vector>

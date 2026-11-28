@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="key_delete">Delete</string>
+    <string name="key_shift">Shift</string>
+    <string name="key_symbols">Symbols</string>
+    <string name="key_letters">Letters</string>
+    <string name="key_space">Space</string>
+    <string name="key_enter">Enter</string>
+    <string name="key_switch_ime">Switch keyboard</string>
+    <string name="open_settings">FrancoX settings</string>
+    <string name="suggestions_on">Arabic suggestions on. Tap to turn off.</string>
+    <string name="suggestions_off">Arabic suggestions off. Tap to turn on.</string>
+    <string name="suggestions_blocked">Arabic suggestions are off in this field</string>
+    <string name="suggestions_unavailable">Arabic suggestions unavailable</string>
+    <string name="candidate_description">Suggestion: %1$s</string>
+</resources>

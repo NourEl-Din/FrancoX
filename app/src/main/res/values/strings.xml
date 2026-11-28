@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FrancoX</string>
+    <string name="ime_name">FrancoX</string>
+    <string name="subtype_label">Egyptian Franco → Arabic</string>
+    <string name="settings_title">FrancoX settings</string>
+
+    <string name="tagline">Write Franco naturally. Choose the Arabic suggestion. Keep control of what gets sent.</string>
+    <string name="privacy_notice">FrancoX is a third-party keyboard. Android will warn that keyboards can collect what you type. FrancoX converts everything on your phone: it has no internet permission, and it never stores, logs or sends your text.</string>
+
+    <string name="step_enable">1. Enable FrancoX</string>
+    <string name="step_enable_button">Open keyboard settings</string>
+    <string name="step_select">2. Switch to FrancoX</string>
+    <string name="step_select_button">Choose keyboard</string>
+    <string name="status_done">Done</string>
+    <string name="status_todo">Not yet</string>
+    <string name="try_title">3. Try it</string>
+    <string name="try_hint">Type: ana 3ayz aroo7 el gam3a</string>
+    <string name="open_settings">Settings</string>
+    <string name="version_format">App %1$s · Engine %2$s</string>
+    <string name="engine_unavailable">unavailable</string>
+
+    <string name="setting_suggestions">Arabic suggestions</string>
+    <string name="setting_suggestions_summary">Show Arabic suggestions while you type Franco. Text changes only when you tap one.</string>
+    <string name="setting_phrases">Phrase suggestions</string>
+    <string name="setting_phrases_summary">After a space, suggest the whole phrase in Arabic.</string>
+    <string name="privacy_title">Privacy</string>
+    <string name="privacy_details">• All conversion happens on this phone, offline.\n• FrancoX has no internet permission.\n• Typed text is never logged, stored or sent.\n• Suggestions are off in password, PIN, email, web address and number fields.</string>
+</resources>

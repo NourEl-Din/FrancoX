@@ -1,0 +1,7 @@
+# Shell scripts must keep LF endings to run on Linux/macOS (CI).
+gradlew text eol=lf
+*.sh text eol=lf
+# Windows batch files keep CRLF.
+*.bat text eol=crlf
+# Binary
+*.jar binary

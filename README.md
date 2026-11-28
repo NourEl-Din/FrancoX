@@ -26,18 +26,23 @@ The full product and engineering specification is in [`specs.md`](specs.md).
 
 ## Status
 
-Early development; there is no installable keyboard yet.
+Early development. A first working keyboard runs end to end (tested on the Android emulator, not yet on real phones). Every CI run produces a debug APK as a downloadable artifact.
 
 | Component | State |
 |---|---|
 | Rust conversion engine (`core/`) | ✅ First version: lexicon-based, deterministic, tested |
 | Lexicon and rules (`data/`) | 🟡 Seed lexicon of about 90 common words |
-| JNI bridge (Kotlin ↔ Rust) | ⏳ Not started |
-| Android keyboard and app | ⏳ Not started |
+| JNI bridge (`native/android-jni/`) | ✅ Thin, panic-safe transport |
+| Android keyboard (`keyboard/`) | 🟡 First version: QWERTY with digits, suggestion strip, safe composition, sensitive-field suppression |
+| Setup app (`app/`) | 🟡 Onboarding, settings, privacy info |
+| Personal dictionary | ⏳ Not started |
 
 ## Repository layout
 
 ```text
+app/                        Android app: onboarding, settings, IME declaration (no permissions)
+keyboard/                   Android library: InputMethodService, keyboard views, composition logic
+native/android-jni/         Rust JNI bridge (built per ABI by cargo-ndk during the Gradle build)
 core/                       Rust workspace
   crates/francox-engine/    Conversion engine (platform-independent, no I/O)
     tests/golden.rs         Runs the versioned golden cases
@@ -59,6 +64,26 @@ specs.md                    Product & engineering specification (source of truth
 The same input with the same data version always gives the same output. No machine learning is involved.
 
 ## Development
+
+### Android app
+
+Requires:
+- Android Studio, or the SDK with platform 37 and NDK `30.0.16248370`
+- JDK 17+
+- [Rust](https://rustup.rs) with the Android targets and `cargo-ndk`:
+
+```sh
+rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+cargo install cargo-ndk
+
+./gradlew assembleDebug                  # builds the Rust library for each ABI, then the APK
+./gradlew :keyboard:testDebugUnitTest    # Kotlin unit tests
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+Then open FrancoX, enable the keyboard, and switch to it.
+
+### Rust engine
 
 Requires [Rust](https://rustup.rs) (stable).
 
