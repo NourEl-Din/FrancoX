@@ -1,0 +1,10 @@
+[package]
+name = "francox-engine"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Deterministic, offline Egyptian Franco -> Egyptian Arabic candidate engine"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

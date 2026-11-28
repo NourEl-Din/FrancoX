@@ -1,0 +1,11 @@
+{
+  "version": "2026.11.1",
+  "article": {
+    "franco": ["el", "al", "il"],
+    "attached": ["el"],
+    "arabic": "ال"
+  },
+  "elongation": {
+    "min_run": 3
+  }
+}
